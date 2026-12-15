@@ -1,0 +1,1304 @@
+{
+  "info": {
+    "name": "TiketWar - assessment disposable fixtures only",
+    "description": "STATIC-VALIDATED collection; full Postman execution is NOT VERIFIED. Import safe environment,prepare isolated demo from docs/DEMO_GUIDE.md,fill fixture admin_password and promotor_id locally. Run folders in order. Stops/429 mean investigate,never reset development. All customer data synthetic. History J is Blade-only /admin/activity-logs. Blank optional read-only token is explicitly skipped. Never export runtime tokens/passwords/order codes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.variables.set('negative_key',pm.variables.replaceIn('{{$guid}}'));",
+          "const base=pm.environment.get('base_url');",
+          "if(!base || !/^http:\\/\\/(localhost|127\\.0\\.0\\.1):8001\\/api$/.test(base)) throw new Error('Collection safety: use the documented isolated demo on port8001 only');"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Public catalogue",
+      "item": [
+        {
+          "name": "01 Catalogue and discover disposable fixture IDs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser",
+            "description": "Run on isolated demo instance only. Discovers stock-rich and scarce categories. Does not assume production IDs.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json().data;",
+                  "pm.test('Catalogue array', () => pm.expect(list).to.be.an('array'));",
+                  "const concert = list.find(c => c.ticket_types.some(t => t.sisa >= 12));",
+                  "if (!concert) throw new Error('Need a disposable fixture category with stock >=12; do not run on development');",
+                  "const category = concert.ticket_types.find(t => t.sisa >=12);",
+                  "pm.environment.set('concert_id', concert.id); pm.environment.set('category_id',category.id);",
+                  "const other = list.find(c=>c.id!==concert.id && c.ticket_types.length);",
+                  "if(other) pm.environment.set('invalid_category_id',other.ticket_types[0].id);",
+                  "for(const c of list){const scarce=c.ticket_types.find(t=>t.sisa>=0&&t.sisa<5);if(scarce){pm.environment.set('scarce_concert_id',c.id);pm.environment.set('scarce_category_id',scarce.id);pm.environment.set('scarce_quantity',scarce.sisa+1);break;}}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 City filter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser?kota=Bandung",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('City filter',()=>pm.response.json().data.forEach(c=>pm.expect(c.kota).to.eql('Bandung')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Concert detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{concert_id}}",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Category list and group cap',()=>{pm.expect(pm.response.json().data.ticket_types).to.be.an('array');pm.expect(pm.response.json().data.batas_pembelian).to.eql(5);});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 Booking and tracking",
+      "item": [
+        {
+          "name": "04 Successful category booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{concert_id}}/pesanan",
+            "description": "Generates key ONCE. Keep environment/action body for replay; customer price/status cannot override server.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_key\": \"{{action_key}}\",\n  \"ticket_type_id\": \"{{category_id}}\",\n  \"nama_pemesan\": \"Demo API Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"jumlah\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('action_key',pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Minimal public schema', () => pm.expect(Object.keys(d).sort()).to.eql(['kode_pesanan','konser','jenis_tiket','jumlah','harga_satuan','total','status','dibuat'].sort()));",
+                  "pm.test('Private response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Referrer protected', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.eql('no-referrer'));",
+                  "pm.environment.set('order_code',d.kode_pesanan);pm.environment.set('initial_snapshot',JSON.stringify(d));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Same-key identical replay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{concert_id}}/pesanan",
+            "description": "No UUID regeneration. Exact body from04. Confirm stock remains unchanged via detail.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_key\": \"{{action_key}}\",\n  \"ticket_type_id\": \"{{category_id}}\",\n  \"nama_pemesan\": \"Demo API Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"jumlah\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Minimal public schema', () => pm.expect(Object.keys(d).sort()).to.eql(['kode_pesanan','konser','jenis_tiket','jumlah','harga_satuan','total','status','dibuat'].sort()));",
+                  "pm.test('Private response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Referrer protected', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.eql('no-referrer'));",
+                  "pm.test('Exact initial response replay',()=>pm.expect(d).to.deep.eql(JSON.parse(pm.environment.get('initial_snapshot'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Same-key payload conflict",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{concert_id}}/pesanan",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_key\": \"{{action_key}}\",\n  \"ticket_type_id\": \"{{category_id}}\",\n  \"nama_pemesan\": \"Demo API Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"jumlah\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('No leaked original order',()=>pm.expect(pm.response.json()).not.to.have.property('data'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Intentional different-key purchase",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{concert_id}}/pesanan",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_key\": \"{{new_action_key}}\",\n  \"ticket_type_id\": \"{{category_id}}\",\n  \"nama_pemesan\": \"Demo API Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"jumlah\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('new_action_key',pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Minimal public schema', () => pm.expect(Object.keys(d).sort()).to.eql(['kode_pesanan','konser','jenis_tiket','jumlah','harga_satuan','total','status','dibuat'].sort()));",
+                  "pm.test('Private response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Referrer protected', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.eql('no-referrer'));",
+                  "pm.environment.set('cancel_order_code',d.kode_pesanan);pm.test('Separate order',()=>pm.expect(d.kode_pesanan).not.to.eql(pm.environment.get('order_code')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Category belongs to another concert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{concert_id}}/pesanan",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_key\": \"{{negative_key}}\",\n  \"ticket_type_id\": \"{{invalid_category_id}}\",\n  \"nama_pemesan\": \"Demo API Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"jumlah\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Field validation',()=>pm.expect(pm.response.json().errors).to.have.property('ticket_type_id'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Insufficient category stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{scarce_concert_id}}/pesanan",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_key\": \"{{negative_key}}\",\n  \"ticket_type_id\": \"{{scarce_category_id}}\",\n  \"nama_pemesan\": \"Demo API Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"jumlah\": \"{{scarce_quantity}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Field validation',()=>pm.expect(pm.response.json().errors).to.have.property('jumlah'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Six tickets exceeds group cap",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{concert_id}}/pesanan",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_key\": \"{{negative_key}}\",\n  \"ticket_type_id\": \"{{category_id}}\",\n  \"nama_pemesan\": \"Demo API Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"jumlah\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Field validation',()=>pm.expect(pm.response.json().errors).to.have.property('jumlah'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Required action key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{concert_id}}/pesanan",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket_type_id\": \"{{category_id}}\",\n  \"nama_pemesan\": \"Demo API Customer\",\n  \"email\": \"demo.customer@example.test\",\n  \"jumlah\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Field validation',()=>pm.expect(pm.response.json().errors).to.have.property('action_key'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Current public order lookup",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/cek/{{order_code}}",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Minimal public schema', () => pm.expect(Object.keys(d).sort()).to.eql(['kode_pesanan','konser','jenis_tiket','jumlah','harga_satuan','total','status','dibuat'].sort()));",
+                  "pm.test('Private response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Referrer protected', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.eql('no-referrer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 Invalid public order code",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/cek/short",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Generic not found',()=>pm.expect(pm.response.json().message).to.eql('Kode pesanan tidak ditemukan.'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 Guest rejection",
+      "item": [
+        {
+          "name": "14 Guest cannot list administrator orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/pesanan",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 Invalid bearer cannot read reports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer synthetic-invalid-token"
+              }
+            ],
+            "url": "{{base_url}}/admin/laporan",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 Administrator and J coverage",
+      "item": [
+        {
+          "name": "16 Administrator login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/login",
+            "description": "Fill local environment password with disposable fixture credential only. Never export current values or commit a real token. Issued abilities: pesanan:baca,laporan:baca,konser:buat,konser:ubah,konser:hapus,pesanan:bayar,pesanan:batal; expiry1h.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Token issued',()=>pm.expect(pm.response.json().token).to.be.a('string'));pm.environment.set('admin_token',pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 Own profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/user",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('No credential fields',()=>{const u=pm.response.json();pm.expect(u).not.to.have.property('password');pm.expect(u).not.to.have.property('remember_token');});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 Create disposable concert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser",
+            "description": "Set promotor_id from fixture admin concert form. No category API exists; category CRUD is Blade. J:concert.created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"promotor_id\": \"{{promotor_id}}\",\n  \"nama\": \"Demo API Concert\",\n  \"kota\": \"Yogyakarta\",\n  \"harga\": 100000,\n  \"tanggal\": \"2027-08-01\",\n  \"deskripsi\": \"Synthetic release demonstration\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.environment.set('crud_concert_id',pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 Update disposable concert",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{crud_concert_id}}",
+            "description": "J:concert.updated. Repeating identical update is a no-op log.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"promotor_id\": \"{{promotor_id}}\",\n  \"nama\": \"Demo API Concert Edited\",\n  \"kota\": \"Yogyakarta\",\n  \"harga\": 100000,\n  \"tanggal\": \"2027-08-01\",\n  \"deskripsi\": \"Synthetic release demonstration\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 Delete disposable concert without orders",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/konser/{{crud_concert_id}}",
+            "description": "J:concert.deleted; history name/ID survives. This concert is separate from booked fixture.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 List orders and resolve fixture internal IDs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/pesanan",
+            "description": "Internal IDs from protected resource,not customer response. Do not export customer-bearing admin responses.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const rows=pm.response.json().data;",
+                  "pm.test('Administrator order list',()=>pm.expect(rows).to.be.an('array'));",
+                  "for(const [codeKey,idKey] of [['order_code','order_id'],['cancel_order_code','cancel_order_id']]){const found=rows.find(r=>r.kode_pesanan===pm.environment.get(codeKey));if(!found)throw new Error('Run booking steps04 and07 first');pm.environment.set(idKey,found.id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 Confirm pending payment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/{{order_id}}/bayar",
+            "description": "J:order.paid;inspect through Blade /admin/activity-logs,not an invented API.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Paid status',()=>pm.expect(pm.response.json().data.status).to.eql('lunas'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 Repeated payment rejected",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/{{order_id}}/bayar",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 Cancel different pending order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/{{cancel_order_id}}/batal",
+            "description": "J:order.cancelled;restores stock once. Inspect J in Blade.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cancelled status',()=>pm.expect(pm.response.json().data.status).to.eql('batal'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 Repeated cancellation rejected",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/{{cancel_order_id}}/batal",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 Unfiltered report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/laporan",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Report fields',()=>pm.expect(pm.response.json().data).to.have.all.keys('jumlah_pesanan','total_pendapatan','per_status'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 Filtered paid report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/laporan?status=lunas&dari=2020-01-01&sampai=2099-12-31",
+            "description": "Same validated scope as Blade/PDF;paid historical totals only.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 Invalid report date range",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/laporan?dari=2027-02-01&sampai=2027-01-01",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 Read-only token cannot mutate",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/{{order_id}}/bayar",
+            "description": "Optional: locally issue a fixture token with only pesanan:baca using isolated Tinker. If blank,this request is SKIPPED,not passed. Full bearer ability matrix is independently tested by PHPUnit.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readonly_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.environment.get('readonly_token')){pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 Lookup reflects paid state",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/cek/{{order_code}}",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Minimal public schema', () => pm.expect(Object.keys(d).sort()).to.eql(['kode_pesanan','konser','jenis_tiket','jumlah','harga_satuan','total','status','dibuat'].sort()));",
+                  "pm.test('Private response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Referrer protected', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.eql('no-referrer'));",
+                  "pm.test('Current paid status',()=>pm.expect(d.status).to.eql('lunas'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 Lookup reflects cancellation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pesanan/cek/{{cancel_order_code}}",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Minimal public schema', () => pm.expect(Object.keys(d).sort()).to.eql(['kode_pesanan','konser','jenis_tiket','jumlah','harga_satuan','total','status','dibuat'].sort()));",
+                  "pm.test('Private response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Referrer protected', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.eql('no-referrer'));",
+                  "pm.test('Current cancelled status',()=>pm.expect(d.status).to.eql('batal'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32 Logout current token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/logout",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 Revoked token cannot be reused",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/user",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.environment.unset('admin_token');pm.environment.unset('readonly_token');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
