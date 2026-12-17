@@ -5,13 +5,18 @@ Universitas Atma Jaya Yogyakarta. Pelanggan melihat konser, memilih kategori tik
 memesan tanpa login, dan melacak status pesanan. Administrator mengelola promotor,
 konser, kategori, pembayaran, pembatalan, laporan PDF, dan riwayat aktivitas.
 
-Master source code final: [mAIkilim/TA-PAW](https://github.com/mAIkilim/TA-PAW).
-Repository asal: [DylanAwikAwoka/TA_PAW_Kelompok1](https://github.com/DylanAwikAwoka/TA_PAW_Kelompok1).
+## Riwayat sumber kode
+
+Project ini berasal dari repository kelompok
+[DylanAwikAwoka/TA_PAW_Kelompok1](https://github.com/DylanAwikAwoka/TA_PAW_Kelompok1).
+Hasil finalisasi dan konfigurasi deployment disimpan di repository pribadi
+[mAIkilim/TA-PAW](https://github.com/mAIkilim/TA-PAW).
+Riwayat commit dan laporan QA menjadi rujukan perubahan serta verifikasi pada setiap tahap.
 
 ## Anggota dan pembagian fitur
 
-Identitas dan pembagian berikut mengikuti konfirmasi pengguna pada fase sebelumnya;
-pembagian tugas ini bukan klaim kepengarangan commit atau kontribusi Git historis.
+Pembagian berikut mencatat tanggung jawab fitur yang telah dikonfirmasi.
+Kepengarangan perubahan kode tetap merujuk pada riwayat Git dan bukti kontribusi.
 
 | Nama | NPM | Tanggung jawab fitur |
 | --- | --- | --- |
@@ -19,7 +24,7 @@ pembagian tugas ini bukan klaim kepengarangan commit atau kontribusi Git histori
 | Michael Lim | 230712366 | G — Riwayat Pesanan; J — Log Aktivitas Admin |
 
 Kelengkapan daftar anggota dan pembagian akhir untuk pengumpulan masih memerlukan
-konfirmasi kelompok. Belum ada identitas anggota tambahan yang dikonfirmasi.
+konfirmasi kelompok; daftar ini hanya memuat anggota yang telah dikonfirmasi.
 
 ## Arsitektur dan kebutuhan software
 
@@ -53,14 +58,17 @@ docs/                 Demo, QA, pertahanan teknis, dan koleksi Postman
 Halaman Blade aktif memakai asset publik; root Vite build tidak diperlukan untuk alur
 aktif. Scaffolding root tetap dipertahankan. Perintah React memakai `--prefix react`.
 
-## Instalasi dari clone baru
+## Instalasi lokal
 
 Siapkan database **baru dan kosong** pada MariaDB yang berjalan. Setiap anggota memakai
 database dan konfigurasi lokal sendiri; repository tidak membawa database atau akun admin.
 
+Clone repository yang digunakan untuk project ini ke folder lokal pilihan sendiri.
+Ganti `<URL_REPOSITORY>` dengan URL clone repository tersebut:
+
 ```sh
-git clone https://github.com/mAIkilim/TA-PAW.git
-cd TA-PAW
+git clone <URL_REPOSITORY> tiketwar
+cd tiketwar
 composer install
 composer check-platform-reqs
 ```
@@ -144,7 +152,7 @@ Untuk memeriksa hasil build, jalankan `npm --prefix react run preview` (port 417
 Vite dev dan preview meneruskan `/api` ke backend; backend harus tetap berjalan.
 Preview lokal bukan konfigurasi hosting production.
 
-## Fitur pengembangan dan cara memeriksa
+## Fitur dan kebijakan kelompok
 
 Gunakan data sintetis pada instalasi pengujian disposable untuk skenario mutasi berikut.
 
@@ -226,8 +234,9 @@ php artisan route:list --json --path=api | node tests/validate-postman.mjs
 git diff --check
 ```
 
-Hasil aktual final release Tahap 4, **17 Desember 2026**, setelah targeted security
-update dan perbaikan header tablet:
+Hasil aktual final release Tahap 4, **17 Desember 2026**, setelah pembaruan keamanan
+dependency dan perbaikan header tablet. Angka berikut merupakan hasil pengujian yang
+tercatat pada tahap tersebut, bukan hasil pengujian ulang saat penyuntingan dokumentasi:
 
 | Pengujian | Hasil |
 | --- | --- |
@@ -261,14 +270,22 @@ Port kosong saja tidak membuktikan isolasi: periksa marker instance, database ef
 proxy API sebelum mutasi; hentikan bila salah satu identitas tidak cocok. Detail versi,
 severity, cakupan paket dan hasil regresi ada di [laporan Tahap 4](docs/FINAL_RELEASE_STAGE4.md).
 
-## Dokumentasi, kebersihan dan status release
+## Dokumentasi teknis dan laporan QA
 
 - [Checklist QA](docs/FINAL_QA_CHECKLIST.md): bukti historis per skenario dan pemeriksaan manual tersisa.
 - [Final Release Tahap 4](docs/FINAL_RELEASE_STAGE4.md): hasil terbaru security update, responsive dan regression.
 - [Panduan demo](docs/DEMO_GUIDE.md): persiapan fixture disposable dan urutan demonstrasi.
 - [Pertahanan teknis](docs/TECHNICAL_DEFENSE.md): arsitektur dan bahan tanya jawab.
-- [Panduan integrasi Git](docs/GITHUB_INTEGRATION_GUIDE.md): referensi integrasi historis; remote master saat ini adalah `mAIkilim/TA-PAW`.
+- [Panduan integrasi Git](docs/GITHUB_INTEGRATION_GUIDE.md): catatan historis persiapan integrasi ke repository kelompok saat sumber kerja masih berupa ZIP; kondisi workspace dan status publikasi di dalamnya berlaku pada tahap tersebut.
 - [Laporan Phase 5](TIKETWAR_PHASE5_REPORT.md): hasil manual historis yang disampaikan pengguna; uraian UTC di sana menggambarkan kondisi sebelum perbaikan Tahap 2.
+- [Panduan container Railway](deploy/README.md): konfigurasi build, port, environment dan prosedur inisialisasi manual.
+- [Validasi konfigurasi deployment](deploy/VALIDATION.md): pemeriksaan yang sudah dilakukan dan pengujian container yang belum dijalankan.
+
+Laporan historis dipertahankan sebagai bukti tiap tahap. Pernyataan mengenai status
+commit, push, workspace dan pengujian di dalamnya menggambarkan kondisi saat laporan
+dibuat; status project saat ini dijelaskan di bawah.
+
+## Pengelolaan konfigurasi
 
 `.gitignore` melindungi `.env` dan variannya, dependency, build, log, dump database,
 backup, serta file akses demo. Yang dipublikasikan hanya contoh environment tanpa
@@ -276,6 +293,11 @@ credential nyata. Jangan menambahkan secret, export Postman runtime, atau data p
 Kode lookup ada pada URI API; konfigurasi access-log redaction perlu diperiksa pada
 lingkungan hosting. Dokumentasi historis tidak menjadi bukti pengujian ulang.
 
-**Hosting belum tersedia dan belum dilakukan deployment.** Belum ada alamat hosting yang
-dikonfirmasi. Tahap ini menyiapkan source dan regression; final push dilakukan setelah
-verifikasi release dan otorisasi terpisah.
+## Status hosting
+
+**Hosting belum tersedia dan belum dilakukan deployment.** Belum ada URL aplikasi
+publik yang dapat digunakan. Konfigurasi Docker untuk Railway telah disiapkan pada
+branch `deploy/railway` dari commit final `293ebe2`. Persiapan konfigurasi dan push
+repository tidak berarti aplikasi sudah di-deploy. Build image dan pengujian runtime
+container belum dilakukan karena Docker daemon lokal belum aktif pada saat validasi.
+Migration dan seeder Railway belum dijalankan.
