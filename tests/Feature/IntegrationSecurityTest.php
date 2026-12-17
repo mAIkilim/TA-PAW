@@ -30,6 +30,7 @@ class IntegrationSecurityTest extends TestCase
 
     public function test_cors_allowlist_and_custom_booking_header(): void
     {
+        config(['cors.allowed_origins' => ['http://localhost:5173', 'http://localhost:4173']]);
         $headers = ['Origin' => 'http://localhost:5173', 'Access-Control-Request-Method' => 'POST', 'Access-Control-Request-Headers' => 'content-type,idempotency-key'];
         $this->options('/api/konser/1/pesanan', [], $headers)->assertNoContent()
             ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173')

@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><div class="page-eyebrow">Administrator History</div><h1>Log Aktivitas</h1>
-        <p>Riwayat perubahan administrator, terbaru lebih dahulu. Riwayat hanya dapat dibaca.</p></div>
+        <p>Riwayat perubahan administrator, terbaru lebih dahulu. Waktu dan filter tanggal menggunakan WIB (Asia/Jakarta). Riwayat hanya dapat dibaca.</p></div>
     <span class="badge bg-primary">{{ number_format($logs->total(), 0, ',', '.') }} aktivitas</span>
 </div>
 @if ($errors->any())
@@ -32,7 +32,7 @@
         <caption class="visually-hidden">Tabel riwayat aktivitas administrator. Geser horizontal untuk melihat seluruh kolom.</caption><thead><tr><th scope="col">Waktu</th><th scope="col">Administrator</th><th scope="col">Aktivitas</th><th scope="col">Data Terkait</th><th scope="col">Deskripsi</th></tr></thead><tbody>
     @forelse ($logs as $log)
         @php($badge = str_ends_with($log->action, '.deleted') || $log->action === 'order.cancelled' ? 'danger' : (str_ends_with($log->action, '.updated') ? 'warning' : 'success'))
-        <tr><td class="text-nowrap"><time datetime="{{ $log->created_at->toIso8601String() }}">{{ $log->created_at->format('d-m-Y H:i:s') }}</time></td>
+        <tr><td class="text-nowrap"><time datetime="{{ $log->created_at->setTimezone('Asia/Jakarta')->toIso8601String() }}">{{ $log->created_at->setTimezone('Asia/Jakarta')->format('d-m-Y H:i:s') }} WIB</time></td>
             <td>{{ $log->actor_name }}<small class="d-block text-muted">{{ $log->user_id ? 'Admin #'.$log->user_id : 'Akun sudah dihapus' }}</small></td>
             <td><span class="badge bg-{{ $badge }}">{{ $labels[$log->action] ?? $log->action }}</span></td>
             <td>{{ $log->subject_type }} #{{ $log->subject_id }}</td><td>{{ $log->description }}</td></tr>

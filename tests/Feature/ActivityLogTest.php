@@ -174,7 +174,7 @@ class ActivityLogTest extends TestCase
     private function history(): void
     {
         [$concert] = $this->concert(); $this->admin();
-        foreach (['2027-01-01 00:00:00', '2027-01-02 23:59:59', '2027-01-03 00:00:00'] as $i => $date) {
+        foreach (['2027-01-01 00:00:00', '2027-01-02 16:59:59', '2027-01-02 17:00:00'] as $i => $date) {
             $this->travelTo(\Carbon\Carbon::parse($date));
             app(AdminCatalogService::class)->update($concert, ['nama' => 'Search fixture '.($i + 1)]);
         }
@@ -204,6 +204,71 @@ class ActivityLogTest extends TestCase
         $this->history();
         $response = $this->get('/admin/activity-logs?'.http_build_query($filters))->assertOk();
         $this->assertSame($expected, $response->viewData('logs')->total());
+    }
+
+    public function test_activity_timestamp_displays_wib_without_changing_utc_storage_or_global_timezone(): void
+    {
+        $this->admin();
+        $id = DB::table('activity_logs')->insertGetId([
+            'actor_name' => 'WIB fixture', 'action' => 'concert.updated', 'subject_type' => 'konser',
+            'subject_id' => 1, 'description' => 'WIB fixture', 'created_at' => '2026-12-14 23:48:10',
+        ]);
+        $this->get('/admin/activity-logs')->assertOk()
+            ->assertSee('15-12-2026 06:48:10 WIB')
+            ->assertSee('datetime="2026-12-15T06:48:10+07:00"', false);
+        $this->assertSame('2026-12-14 23:48:10', ActivityLog::findOrFail($id)->getRawOriginal('created_at'));
+        $this->assertSame('UTC', config('app.timezone'));
+        $this->assertSame('UTC', date_default_timezone_get());
+    }
+
+    public static function wibDateFilters(): array
+    {
+        return [
+            'start inclusive' => [['dari' => '2026-12-15'], [4, 3, 2]],
+            'end exclusive next midnight' => [['sampai' => '2026-12-15'], [3, 2, 1]],
+            'one local day' => [['dari' => '2026-12-15', 'sampai' => '2026-12-15'], [3, 2]],
+            'previous local day' => [['dari' => '2026-12-14', 'sampai' => '2026-12-14'], [1]],
+            'empty range' => [['dari' => '2026-12-17', 'sampai' => '2026-12-18'], []],
+        ];
+    }
+
+    #[DataProvider('wibDateFilters')]
+    public function test_wib_midnight_range_includes_only_expected_records(array $filters, array $subjects): void
+    {
+        $this->admin();
+        foreach (['2026-12-14 16:59:59', '2026-12-14 17:00:00', '2026-12-15 16:59:59', '2026-12-15 17:00:00'] as $i => $utc) {
+            DB::table('activity_logs')->insert([
+                'actor_name' => 'WIB fixture', 'action' => 'concert.updated', 'subject_type' => 'konser',
+                'subject_id' => $i + 1, 'description' => 'WIB fixture', 'created_at' => $utc,
+            ]);
+        }
+        $response = $this->get('/admin/activity-logs?'.http_build_query($filters))->assertOk();
+        $this->assertSame($subjects, $response->viewData('logs')->pluck('subject_id')->all());
+    }
+
+    public function test_wib_date_action_search_and_pagination_keep_filters_and_id_tiebreak_order(): void
+    {
+        $this->admin();
+        for ($i = 1; $i <= 24; $i++) {
+            DB::table('activity_logs')->insert([
+                'actor_name' => 'WIB fixture', 'action' => $i === 24 ? 'concert.created' : 'concert.updated',
+                'subject_type' => 'konser', 'subject_id' => $i,
+                'description' => $i === 23 ? 'Other fixture' : 'WIB fixture',
+                'created_at' => '2026-12-14 17:00:00',
+            ]);
+        }
+        DB::table('activity_logs')->insert([
+            'actor_name' => 'WIB fixture', 'action' => 'concert.updated', 'subject_type' => 'konser',
+            'subject_id' => 25, 'description' => 'WIB fixture', 'created_at' => '2026-12-14 16:59:59',
+        ]);
+        $filters = ['dari' => '2026-12-15', 'sampai' => '2026-12-15', 'action' => 'concert.updated', 'q' => 'WIB fixture'];
+        $logs = $this->get('/admin/activity-logs?'.http_build_query($filters))->assertOk()->viewData('logs');
+        $this->assertSame(22, $logs->total());
+        $this->assertSame(range(22, 3), $logs->pluck('subject_id')->all());
+        parse_str(parse_url($logs->nextPageUrl(), PHP_URL_QUERY), $nextFilters);
+        $this->assertSame($filters + ['page' => '2'], $nextFilters);
+        $next = $this->get($logs->nextPageUrl())->assertOk()->viewData('logs');
+        $this->assertSame([2, 1], $next->pluck('subject_id')->all());
     }
 
     public static function invalidFilters(): array

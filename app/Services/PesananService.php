@@ -25,8 +25,6 @@ class PesananService
             return $this->replay($existing, $fingerprint);
         }
 
-        // Parent -> category -> order. Different categories of one concert are
-        // deliberately serialized as well, keeping its aggregate stock consistent.
         for ($attempt = 0; $attempt < 3; $attempt++) {
             try {
                 return DB::transaction(function () use ($konser, $data, $keyHash, $fingerprint) {
@@ -65,12 +63,9 @@ class PesananService
                     return $order->refresh();
                 }, 5);
             } catch (UniqueConstraintViolationException $error) {
-                // Read AFTER rollback: a same-key transaction on another concert
-                // may have won the global unique constraint in the meantime.
                 if ($existing = Pesanan::where('booking_key_hash', $keyHash)->first()) {
                     return $this->replay($existing, $fingerprint);
                 }
-                // A random order-code collision retries with a newly generated code.
                 if ($attempt === 2) {
                     throw $error;
                 }

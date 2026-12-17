@@ -76,6 +76,7 @@ class ApiAuthorizationTest extends TestCase
 
     public function test_trusted_admin_session_read_and_logout(): void
     {
+        config(['sanctum.stateful' => ['localhost']]);
         $this->actingAs(User::factory()->create(), 'web');
         $this->getJson('/api/admin/laporan', ['Origin' => 'http://localhost'])->assertOk();
         $this->postJson('/api/logout', [], ['Origin' => 'http://localhost'])->assertOk();

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ActivityLogFilterRequest;
 use App\Models\ActivityLog;
 use App\Services\ActivityLogService;
+use Carbon\CarbonImmutable;
 
 class ActivityLogController extends Controller
 {
@@ -12,8 +13,9 @@ class ActivityLogController extends Controller
     {
         $filters = $request->validated();
         $logs = ActivityLog::query()
-            ->when($filters['dari'] ?? null, fn ($q, $v) => $q->where('created_at', '>=', $v.' 00:00:00'))
-            ->when($filters['sampai'] ?? null, fn ($q, $v) => $q->where('created_at', '<', \Carbon\CarbonImmutable::parse($v)->addDay()->format('Y-m-d').' 00:00:00'))
+            // Dates are WIB calendar days; compare UTC storage with a half-open range.
+            ->when($filters['dari'] ?? null, fn ($q, $v) => $q->where('created_at', '>=', CarbonImmutable::parse($v, 'Asia/Jakarta')->startOfDay()->utc()->format('Y-m-d H:i:s')))
+            ->when($filters['sampai'] ?? null, fn ($q, $v) => $q->where('created_at', '<', CarbonImmutable::parse($v, 'Asia/Jakarta')->startOfDay()->addDay()->utc()->format('Y-m-d H:i:s')))
             ->when($filters['action'] ?? null, fn ($q, $v) => $q->where('action', $v))
             ->when(isset($filters['q']) && $filters['q'] !== '', function ($query) use ($filters) {
                 $value = $filters['q'];

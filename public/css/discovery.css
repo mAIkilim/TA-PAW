@@ -1145,6 +1145,14 @@ html { font-size: 100%; }
 }
 
 @media(max-width:1100px)  {
+    .header-second-row .compact-search {
+        flex: 1 1 0;
+    }
+
+    .header-second-row .header-shortcuts {
+        flex: 0 0 auto;
+    }
+
     .container.discovery-container,.public-shell .container.discovery-container  {
         padding-inline: 30px;
     }

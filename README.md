@@ -1,290 +1,281 @@
-# TiketWar - Tugas Akhir Pemrograman Aplikasi Web
+﻿# TiketWar — Tugas Akhir Pemrograman Aplikasi Web
 
-Universitas Atma Jaya Yogyakarta, **Kelompok 1 (Kelompok Dylan)**. TiketWar menjual tiket konser:
-pelanggan memakai React atau halaman guest Blade, administrator memakai Blade, keduanya berbagi
-Laravel REST API/service dan MariaDB/InnoDB. Tampilan memakai Midnight Violet, terinspirasi pola
-navigasi m.tix tanpa menyalin branding/paletnya.
+TiketWar adalah aplikasi pemesanan tiket konser milik **Kelompok 1 (Kelompok Dylan)**,
+Universitas Atma Jaya Yogyakarta. Pelanggan melihat konser, memilih kategori tiket,
+memesan tanpa login, dan melacak status pesanan. Administrator mengelola promotor,
+konser, kategori, pembayaran, pembatalan, laporan PDF, dan riwayat aktivitas.
+
+Master source code final: [mAIkilim/TA-PAW](https://github.com/mAIkilim/TA-PAW).
+Repository asal: [DylanAwikAwoka/TA_PAW_Kelompok1](https://github.com/DylanAwikAwoka/TA_PAW_Kelompok1).
 
 ## Anggota dan pembagian fitur
 
-Pembagian **sementara**, dikonfirmasi pengguna pada fase4; bukan klaim kontribusi Git historis.
+Identitas dan pembagian berikut mengikuti konfirmasi pengguna pada fase sebelumnya;
+pembagian tugas ini bukan klaim kepengarangan commit atau kontribusi Git historis.
 
-| Nama | NPM | Fitur |
+| Nama | NPM | Tanggung jawab fitur |
 | --- | --- | --- |
-| Dylan Arya Immanuel Suhadi | 240712776 | A (Kategori Tiket), I (Pembatasan Pembelian) |
-| Michael Lim | 230712366 | G (Riwayat Pesanan), J (Log Aktivitas Admin) |
+| Dylan Arya Immanuel Suhadi | 240712776 | A — Kategori Tiket; I — Pembatasan Pembelian |
+| Michael Lim | 230712366 | G — Riwayat Pesanan; J — Log Aktivitas Admin |
 
-[ISI JIKA ADA ANGGOTA LAIN / PERUBAHAN PEMBAGIAN YANG SUDAH DIKONFIRMASI]. Jangan mengarang commit,
-branch,PR atau kontribusi. Repository asal: https://github.com/DylanAwikAwoka/TA_PAW_Kelompok1.
-Workspace ZIP ini belum memiliki `.git`;panduan integrasi ada di docs/GITHUB_INTEGRATION_GUIDE.md.
+Kelengkapan daftar anggota dan pembagian akhir untuk pengumpulan masih memerlukan
+konfirmasi kelompok. Belum ada identitas anggota tambahan yang dikonfirmasi.
 
-## Arsitektur dan persyaratan
+## Arsitektur dan kebutuhan software
 
-| Bagian | Implementasi |
+| Komponen | Implementasi / kebutuhan |
 | --- | --- |
-| Backend | Laravel13.43.0,PHP >=8.3 sesuai composer.lock,Sanctum4.5.0,DomPDF3.1.2 |
-| Customer | React19,Vite8.4.1,React Router,folder react/ |
-| Administrator | Blade,Bootstrap/classes Midnight Violet,CSS publik |
-| Database | MySQL-compatible InnoDB;terverifikasi **MariaDB10.4.32**,bukan Oracle MySQL8 |
-| Tooling | Composer2;Node24 direkomendasikan (terverifikasi24.14.1);npm;PDO MySQL dan SQLite untuk tests |
-| Platform terverifikasi | PHP8.5.4;cek seluruh extensions dengan composer check-platform-reqs |
+| Backend | Laravel 13, Composer 2, Sanctum, DomPDF; **PHP >= 8.4.1 untuk memasang lockfile ini** (constraint aplikasi `^8.3`) |
+| Customer | React 19, React Router, Vite 8; aplikasi dan lockfile terpisah di `react/` |
+| Administrator dan guest alternatif | Laravel Blade, CSS/JS publik |
+| Database | MariaDB/MySQL dengan InnoDB; pengujian aktual memakai MariaDB 10.4.32 |
+| Node.js | Node 24 direkomendasikan untuk Vite dan opsi test runner; teruji 24.14.1 |
+| PHP pengujian | Teruji PHP 8.5.4; PDO MySQL dan PDO SQLite diperlukan untuk kedua suite |
 
-Vite engine mendukung Node20.19+ atau22.12+;tes bawaan memakai opsi Node modern,gunakan24 untuk
-mereproduksi hasil. PHP minimum bukan jaminan semua kombinasi OS/extension sudah diuji.
-Bootstrap/icon CDN dan foto contoh eksternal membutuhkan internet;offline visual perlu dicek.
+Dependency Symfony dalam lockfile membutuhkan PHP >= 8.4.1; kebutuhan ini sudah ada
+sebelum pembaruan keamanan Tahap 4. Jalankan `composer check-platform-reqs` untuk memeriksa
+versi PHP dan extension. Dukungan Oracle
+MySQL 8 dan semua kombinasi PHP/OS belum diverifikasi. Bootstrap/icon CDN dan sebagian
+foto contoh memerlukan internet.
 
+```text
+app/                  Controller, request, resource, model, dan service Laravel
+config/               Autentikasi, database, CORS, URL aplikasi, kebijakan tiket
+database/             14 migration dan seeder data sintetis
+resources/views/      Blade administrator dan guest
+public/css, public/js Asset Blade aktif
+react/                Aplikasi customer, test, dan konfigurasi Vite
+routes/               Route web dan REST API
+tests/                Regression, keamanan database, dan concurrency workers
+docs/                 Demo, QA, pertahanan teknis, dan koleksi Postman
 ```
-app/                  controllers,resources,services,models
-config/               policy5,URLs,CORS,auth
-database/             14 additive migrations,seeder sintetis
-resources/views/      Blade admin/guest
-public/css/style.css  stylesheet Blade (berbeda dari React)
-react/src/styles.css  stylesheet customer React
-routes/               web.php dan api.php
-tests/                safe regressions,workers,HTTP/Postman validators
-docs/                 demo,defense,QA,Postman,Git integration
+
+Halaman Blade aktif memakai asset publik; root Vite build tidak diperlukan untuk alur
+aktif. Scaffolding root tetap dipertahankan. Perintah React memakai `--prefix react`.
+
+## Instalasi dari clone baru
+
+Siapkan database **baru dan kosong** pada MariaDB yang berjalan. Setiap anggota memakai
+database dan konfigurasi lokal sendiri; repository tidak membawa database atau akun admin.
+
+```sh
+git clone https://github.com/mAIkilim/TA-PAW.git
+cd TA-PAW
+composer install
+composer check-platform-reqs
 ```
 
-Root package.json/vite.config.js adalah scaffolding asset Laravel opsional;halaman aktif memakai
-public/css dan public/js tanpa @vite. React memakai manifest/lock sendiri di react/. Root build tidak
-diperlukan untuk flow aktif;files dipertahankan untuk review repo,tidak dibuat lockfile baru demi audit.
-Jangan memakai composer setup pada instalasi existing:script scaffolding tersebut generate APP_KEY
-serta membangun root assets. Gunakan langkah eksplisit di bawah agar key/data tidak tertimpa.
+Salin `.env.example` ke `.env` hanya jika `.env` belum ada. Pada PowerShell:
 
-## Instalasi baru yang kosong
-
-1. Aktifkan MariaDB/MySQL InnoDB;buat database **baru kosong** untuk instalasi ini.
-2. Jalankan composer install dan composer check-platform-reqs. Gunakan lockfile,tidak composer update.
-3. Hanya bila .env belum ada,salin .env.example. Jangan menimpa .env existing. Isi DB_* lokal,APP_URL,
-   ADMIN_NAME,ADMIN_EMAIL,ADMIN_PASSWORD sendiri. Contoh tidak berisi credential nyata.
-4. Hanya untuk instalasi baru:php artisan key:generate. Jangan rotasi APP_KEY instalasi berdata penting.
-5. Jalankan php artisan migrate. Opsional php artisan db:seed **sekali pada database baru kosong**.
-   Seeder demo bukan upsert seluruh data;AdminSeeder dapat menimpa password akun bernama email sama.
-6. Pasang customer dependencies dengan npm --prefix react ci (lockfile React tersedia).
-
-## Upgrade instalasi existing
-
-Backup database/source/config secara privat;verifikasi effective target dan migration status,jadwalkan
-saat tidak ada penulisan,ujikan pada disposable dahulu,lalu jalankan php artisan migrate.
-**Jangan migrate:fresh,db:wipe,reset/reseed development,atau regenerate APP_KEY.**
-Preflight FK historis berhenti jika kategori NULL/orphan/berbeda konser;pulihkan referensi dari backup
-terverifikasi,jangan hapus order untuk meloloskan migration. Seluruh14 migration lama dipertahankan.
-J tidak membuat backfill aktivitas sebelum implementasinya. Workspace ini sudah14 applied.
-
-## Startup Laravel dan React
-
-Dari root (terminal1):
-
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
+
+Isi `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` dengan target
+database baru tersebut. Atur `APP_URL=http://127.0.0.1:8000` serta credential admin lokal
+sesuai bagian environment. Kemudian jalankan:
+
+```sh
+php artisan key:generate
+php artisan migrate
+npm --prefix react ci
+npm --prefix react run build
+```
+
+`key:generate` hanya untuk instalasi baru. Opsional, isi data konser dan pesanan sintetis
+dengan `php artisan db:seed` **sekali pada database baru kosong**. Seeder juga memanggil
+`AdminSeeder` jika credential admin dikonfigurasi. Untuk instalasi tanpa data contoh,
+buat admin secara terpisah dengan perintah di bawah.
+
+Jangan memakai `composer setup` pada instalasi existing: script scaffolding tersebut
+menghasilkan APP_KEY dan membangun asset root. Jangan menimpa `.env`, merotasi APP_KEY,
+atau menjalankan `migrate:fresh`, `db:wipe`, reset/reseed pada database berdata penting.
+Upgrade memakai backup privat, pemeriksaan target dan `php artisan migrate:status`,
+uji disposable, kemudian `php artisan migrate`. Jangan mengubah migration lama.
+Preflight migration menolak referensi kategori historis yang NULL, orphan, atau berbeda
+konser; pulihkan referensi berdasarkan backup terverifikasi, bukan menghapus pesanan.
+
+## Environment dan akun admin
+
+| Variable | Penggunaan |
+| --- | --- |
+| `APP_URL`, `DB_*` | URL backend dan koneksi database lokal |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Nama dan credential lokal untuk `AdminSeeder` |
+| `TIKETWAR_CUSTOMER_URL` | Link customer dari Blade; default `http://localhost:5173` |
+| `TIKETWAR_ALLOWED_ORIGINS` | Allowlist CORS; localhost/127.0.0.1 port 5173 dan 4173 secara default |
+| `SANCTUM_STATEFUL_DOMAINS` | Host first-party untuk cookie admin; berbeda dari allowlist CORS |
+| `SESSION_DRIVER` | Contoh memakai `database`; tabel sessions disediakan migration |
+| `VITE_LARAVEL_URL` | Link login Laravel pada React; default `http://127.0.0.1:8000` |
+| `VITE_API_BASE` | Base API React; default `/api`, mendukung URL HTTP(S) |
+| `LARAVEL_API_PROXY_TARGET` | Target proxy Vite dev/preview; default `http://127.0.0.1:8000` |
+
+Konfigurasi React tersedia di [react/.env.example](react/.env.example); bila perlu salin
+ke `react/.env.local`. Restart Vite atau rebuild setelah variable React berubah.
+Semua `VITE_*` masuk bundle publik dan tidak boleh mengandung secret.
+
+Setelah mengisi `ADMIN_NAME`, `ADMIN_EMAIL`, dan `ADMIN_PASSWORD` di `.env`:
+
+```sh
+php artisan db:seed --class=AdminSeeder
+```
+
+Seeder membuat atau memperbarui akun dengan email yang sama dan menyimpan password
+melalui hashing model. Menjalankannya ulang dapat menimpa password akun tersebut.
+Tidak ada password admin bawaan atau endpoint registrasi publik. Ganti password melalui
+menu akun admin; perubahan mencabut token dan menginvalidasi sesi lama.
+
+## Menjalankan aplikasi
+
+Terminal pertama dari root repository:
+
+```sh
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Terminal2:
+Terminal kedua:
 
-```
+```sh
 npm --prefix react run dev
 ```
 
-Blade/API: http://127.0.0.1:8000;customer: http://localhost:5173.
-Native Blade tracking: /cek-pesanan (tidak membutuhkan React). Login admin: /login.
-Preview customer: npm --prefix react run build lalu npm --prefix react run preview (default4173).
-Vite dev **dan preview** meneruskan /api ke backend8000. Tidak ada hosting dikonfigurasi.
+Customer React: `http://localhost:5173`. Blade/API: `http://127.0.0.1:8000`.
+Login administrator: `/login`. Tracking Blade tanpa React: `/cek-pesanan`.
+Untuk memeriksa hasil build, jalankan `npm --prefix react run preview` (port 4173).
+Vite dev dan preview meneruskan `/api` ke backend; backend harus tetap berjalan.
+Preview lokal bukan konfigurasi hosting production.
 
-## Environment dan admin
+## Fitur pengembangan dan cara memeriksa
 
-| Key/contoh | Tujuan |
+Gunakan data sintetis pada instalasi pengujian disposable untuk skenario mutasi berikut.
+
+| Fitur | Aturan dan cara menggunakan / menguji |
 | --- | --- |
-| APP_URL dalam .env.example | Alamat Laravel |
-| TIKETWAR_CUSTOMER_URL | Link sidebar Blade,default http://localhost:5173 |
-| TIKETWAR_ALLOWED_ORIGINS | Origin CORS eksplisit,default localhost/127.0.0.1 port5173/4173 |
-| SANCTUM_STATEFUL_DOMAINS | Host first-party cookie admin;berbeda dari allowlist CORS |
-| ADMIN_NAME,ADMIN_EMAIL,ADMIN_PASSWORD | Konfigurasi lokal AdminSeeder;tidak dipublikasi |
-| react/.env.example:VITE_LARAVEL_URL | Login link,default http://127.0.0.1:8000 |
-| VITE_API_BASE | Default /api;boleh absolute http(s),trailing slash dinormalisasi |
-| LARAVEL_API_PROXY_TARGET | Vite server-side target dev/preview,default http://127.0.0.1:8000 |
+| **A — Kategori Tiket** | Admin mengelola kategori dari konser. Setiap kategori memiliki harga/stok sendiri; agregat stok konser mengikuti jumlah stok kategori. Pesan satu kategori dan periksa hanya stok kategori itu berkurang. Pembatalan pending memulihkan stok sekali. Kategori/konser dengan pesanan tidak dapat dihapus; harga pesanan historis tetap. |
+| **I — Pembatasan Pembelian** | Maksimal **lima tiket per pesanan**, juga dibatasi stok kategori; bukan batas kumulatif per pelanggan. Coba jumlah 1, 5, dan 6. Retry memakai key/payload sama harus mengembalikan receipt awal tanpa pesanan/potongan stok tambahan. Payload berbeda dengan key sama mendapat 409. Pembelian baru memakai key baru. |
+| **G — Riwayat Pesanan** | Simpan kode pesanan 12 karakter dari checkout, lalu cari melalui React atau Blade `/cek-pesanan`. Setelah admin membayar/membatalkan, lookup menampilkan status terbaru. Kode salah menghasilkan pesan generik. Response publik tidak memuat nama/email atau ID internal. |
+| **J — Log Aktivitas Admin** | Buka `/admin/activity-logs` setelah login. Buat/ubah/hapus konser tanpa pesanan, bayar dan batalkan pesanan pending berbeda; periksa actor, subject, action, dan waktu. Coba filter tanggal, action, pencarian, reset dan pagination. Riwayat hanya dapat dibaca. |
 
-Opsional salin contoh React ke react/.env.local pada instalasi sendiri;restart Vite/rebuild setelah
-VITE_* berubah. **VITE_* masuk bundle publik:tidak boleh secret.** .env yang sudah ada tidak perlu
-diubah untuk menjalankan test default. Variable runtime demo hanya untuk copy/instance disposable.
+Booking memakai transaksi dan penguncian stok. `action_key` UUIDv4 dikirim melalui body
+atau header `Idempotency-Key`; jika keduanya ada harus sama. Key disimpan sebagai hash
+dengan fingerprint payload dan snapshot response. React mempertahankan key/receipt per
+tab tanpa PII di sessionStorage; pemulihan pending setelah reload meminta input ulang
+data yang sama. Server menentukan harga, total dan status.
 
-Buat admin melalui php artisan db:seed --class=AdminSeeder setelah isi konfigurasi lokal sendiri.
-Ini operasi yang sengaja membuat/memperbarui akun;dapat mengembalikan password ke konfigurasi.
-Ganti password via UI menyimpan hash baru,mencabut semua token,menghapus database sessions lain,
-memutar sesi/CSRF saat ini;auth.session menolak hash sesi lama pada akses admin berikutnya.
-Tidak ada public registration/admin provisioning API atau customer login.
+Event wajib J: `concert.created`, `concert.updated`, `concert.deleted`, `order.paid`,
+`order.cancelled`; event kategori dan promotor juga dicatat. Mutasi dan log berada dalam
+transaksi yang sama. No-op atau operasi ditolak tidak membuat log sukses. Snapshot actor
+dan subject bertahan sesudah rename/delete; tidak ada backfill aktivitas fiktif.
+Log tidak menyimpan credential, token, kode pesanan, action key, atau PII pelanggan.
 
-## Fitur A - Kategori tiket dan inventory
+**Waktu Activity Log:** penyimpanan dan timezone aplikasi tetap UTC. Tampilan memakai
+`Asia/Jakarta` dengan label WIB. Filter tanggal mencakup awal hari WIB sampai sebelum
+awal hari berikutnya, dikonversi ke UTC. Contoh tanggal 15 Desember 2026 memakai rentang
+`2026-12-14 17:00:00 <= created_at < 2026-12-15 17:00:00` UTC. Sorting tetap
+`created_at DESC, id DESC`, 20 record per halaman; pencarian dan pagination mempertahankan
+filter. Perbaikan ini tidak menulis ulang log tersimpan dan tidak mengubah filter laporan.
 
-Harga/stok independen per ticket_types. Konser.sisa adalah SUM kategori,tidak sumber stok baru.
-Transaksi memakai lock **konser -> kategori -> pesanan** jika diperlukan;parent lock menserialkan
-kategori berbeda pada konser sama. Edit stok berarti stok absolut dan re-read locked record,bukan
-delta dari instance basi. Server menghitung harga/jumlah/status;kiriman harga/total/status diabaikan.
-Cancel pending mengembalikan kategori yang sama sekali;order paid tidak dapat dibatalkan.
-Kategori berorder ditolak service+FK RESTRICT. Teaser harga minimum kategori available,lalu minimum
-seluruh kategori jika habis,lalu null jika belum ada kategori. Harga/total historis order tidak berubah
-saat kategori diedit. Seeder VIP/Reguler:VIP1.5 kali harga dasar,stok min(5,floor(total/5));ini policy kelompok.
+CRUD promotor/konser/kategori tersedia di Blade. Pesanan pending dapat dibayar atau
+dibatalkan; pesanan lunas tidak dapat dibatalkan. Laporan `/laporan` dan PDF `/laporan/pdf`
+berbagi filter/summary, memakai total historis dan pendapatan pesanan lunas saja.
+Periksa kecocokan daftar, total dan filter PDF pada fixture semua status.
 
-## Fitur I - Maksimum5 dan durable idempotency
+## REST API dan Postman
 
-config/tiketwar.php menetapkan maksimal **5 tiket per order**;API mengirim batas_pembelian,React
-memakai min(cap,stok). Satu intentional checkout memakai UUIDv4 baru;retry memakai key/body yang sama.
-Body action_key atau header Idempotency-Key;kalau keduanya ada harus sama. Missing/invalid key422.
-DB menyimpan SHA-256 key unik,HMAC fingerprint payload kanonis dan snapshot response publik.
-Payload:versi,concert/category ID,nama trim,email lowercase/trim,jumlah integer. Raw key tidak disimpan.
+Semua path berikut relatif terhadap `/api`. Gunakan `Accept: application/json` dan body
+JSON untuk writes. Login mengeluarkan token admin berumur satu jam.
 
-- Same key/equivalent payload:201 replay snapshot awal,tanpa order/potongan tambahan.
-- Same key/different payload:409;tidak membocorkan kode order awal.
-- Different key:intentional order baru,bukan customer deduplication global.
-- Order,key,snapshot,stock commit satu transaksi;unique race dibaca ulang setelah rollback,retry terbatas.
-
-React mempertahankan immutable pending body,key/receipt per-tab tanpa PII pada sessionStorage.
-Reload pending memerlukan memasukkan kembali data yang sama;storage disabled membatasi reload recovery.
-Success/replay invalidate catalogue dan refetch detail,tanpa optimistic deduction ganda.
-Order historis key NULL tidak diberi identitas aksi retroaktif.
-
-## Fitur G - Kode dan guest tracking
-
-Model otomatis membuat kode12 karakter acak uppercase/alphanumeric,dijaga unique index,seeder memakai
-mekanisme sama. Kode diperlakukan bearer secret,tidak dibagikan atau dicatat di log aktivitas.
-Blade sukses menuju session-specific /pesanan/konfirmasi;native /cek-pesanan memakai POST+CSRF.
-React /cek-pesanan memakai API lookup;lookup memberi status terkini,pending/lunas/batal.
-Booking replay tetap snapshot awal,bukan status lookup terkini.
-
-Public data persis8 fields:kode_pesanan,konser,jenis_tiket,jumlah,harga_satuan,total,status,dibuat.
-Tidak ada nama/email/internal ID. Invalid/missing/unknown code404 generik. Order responses no-store,
-no-referrer. Lookup API tetap memuat kode di URI sesuai kontrak;review access-log redaction pada
-lingkungan target diperlukan,jangan menganggap no-store menghapus log server.
-
-## Fitur J - Log Aktivitas Administrator (selesai)
-
-| Wajib | Tambahan |
+| Method dan path | Akses / ability |
 | --- | --- |
-| concert.created | ticket_type.created,promoter.created |
-| concert.updated | ticket_type.updated,promoter.updated |
-| concert.deleted | ticket_type.deleted,promoter.deleted |
-| order.paid | - |
-| order.cancelled | - |
+| `GET /konser`, `GET /konser/{id}` | Publik |
+| `POST /konser/{id}/pesanan` | Publik; `action_key`, `ticket_type_id`, `nama_pemesan`, `email`, `jumlah` |
+| `GET /pesanan/cek/{kode?}` | Publik; kode pesanan diperlakukan sebagai secret |
+| `POST /login` | Email/password admin |
+| `GET /user`, `POST /logout` | Authenticated |
+| `GET /admin/pesanan` | `pesanan:baca` |
+| `GET /admin/laporan` | `laporan:baca` |
+| `POST /konser`, `PUT /konser/{id}`, `DELETE /konser/{id}` | `konser:buat`, `konser:ubah`, `konser:hapus` |
+| `PATCH /pesanan/{id}/bayar`, `PATCH /pesanan/{id}/batal` | `pesanan:bayar`, `pesanan:batal` |
 
-ActivityLogService dipanggil dari AdminCatalogService,TicketInventoryService,PesananService dalam
-transaksi yang sama. Log gagal membatalkan mutasi;rollback/retry tidak menyisakan log sukses ganda.
-Blade/API berbagi services. Identity dari Auth,bukan client user_id;no-op/rejected operations tidak
-menjadi event sukses. Guest booking,seeder,migration dan raw SQL di luar service tidak diaudit sebagai admin.
+Response publik pesanan berisi tepat `kode_pesanan`, `konser`, `jenis_tiket`, `jumlah`,
+`harga_satuan`, `total`, `status`, `dibuat`. Booking replay adalah snapshot awal;
+tracking membaca status terkini. Tidak ada API CRUD promotor/kategori atau API history J.
+Bearer token dibatasi abilities dan tidak mewarisi privilege cookie browser. Cookie
+first-party menggunakan CSRF. Status penting: 401 auth, 403 ability, 404 lookup tidak
+ditemukan, 409 konflik bisnis, 422 validasi, dan 429 rate limit dengan `Retry-After`.
 
-Activity_logs:id,user_id nullable FK SET NULL,actor_name snapshot,action,subject_type/internal ID,
-description,JSON allowlist,created_at;tanpa updated_at atau subject FK. Actor/subject history tetap
-terbaca sesudah rename/delete. Index tanggal+ID,user+tanggal,action+tanggal,subject type+ID.
-Tidak menyimpan credentials,password/hash,tokens,session/CSRF/APP_KEY,DB secret,idempotency key,
-lookup code,nama/email pelanggan,raw request atau model dump. Free-text deskripsi/kontak hanya
-nama kolom yang berubah;safe fields punya before/after. Tampilan escaped.
+Import [koleksi Postman](docs/postman/TiketWar.postman_collection.json) dan
+[environment disposable](docs/postman/TiketWar-Local.postman_environment.json).
+Ikuti [panduan demo dan fixture](docs/DEMO_GUIDE.md), sesuaikan `base_url`, isi credential,
+ID fixture dan read-only token secara lokal, lalu jalankan 33 request berurutan.
+Read-only token kosong dapat menyebabkan skenario opsional dilewati; bukan bukti 403 lulus.
+Jangan mengekspor environment runtime yang berisi token/password/kode pesanan.
 
-Menu **Log Aktivitas** di /admin/activity-logs,auth+auth.session,read-only. Filter dari/sampai YYYY-MM-DD
-(akhir>=awal),action,q safe description/type/internal ID;20/page,created_at DESC lalu id DESC,
-pagination mempertahankan filter. Invalid JSON422 atau clean redirect+error. Tidak ada API history,
-edit/delete/clear-history/export. Model rejects update/delete;**bukan tamper-proof terhadap DBA**.
-Child cascade bukan explicit category-management event. Tidak ada aktivitas sebelum implementasi yang dibuat-buat.
+## Pengujian dan bukti aktual
 
-## REST API dan abilities
+Suite default hanya mengizinkan SQLite `:memory:`. `tests/run-mysql.php` membuat schema
+baru bernama acak, memverifikasi marker/identitas koneksi, dan menghapus hanya schema
+buatannya setelah selesai. Akun database lokal membutuhkan hak CREATE/DROP DATABASE.
+Jangan melewati `DatabaseSafety` atau memakai database development/demo existing untuk reset.
 
-Semua path di bawah relatif terhadap /api. Accept:application/json;JSON body untuk writes.
-
-| Method/path | Access |
-| --- | --- |
-| GET /konser (optional kota),GET /konser/{id} | Public |
-| POST /konser/{id}/pesanan | Public:action_key,ticket_type_id,nama_pemesan,email,jumlah |
-| GET /pesanan/cek/{kode?} | Public,minimal response |
-| POST /login | email/password;token1 jam |
-| GET /user,POST /logout | Auth,own profile/token/session |
-| GET /admin/pesanan | pesanan:baca |
-| GET /admin/laporan (status,dari,sampai) | laporan:baca |
-| POST /konser | konser:buat |
-| PUT /konser/{id} | konser:ubah |
-| DELETE /konser/{id} | konser:hapus |
-| PATCH /pesanan/{id}/bayar | pesanan:bayar |
-| PATCH /pesanan/{id}/batal | pesanan:batal |
-
-Concert body:promotor_id,nama,kota,harga,tanggal;deskripsi optional. No category/promoter CRUD API;
-use Blade. Login issues all7 abilities;read-only tokens cannot mutate. Bearer cannot inherit cookie
-privilege. Trusted first-party session API uses CSRF;anonymous customer API remains stateless guest.
-Token logout revokes current token;expired/revoked401. Authorization403,validation422,business conflict409.
-No client IDs are taken from public response;protected order listing contains internal IDs.
-
-Laporan Blade /laporan dan PDF /laporan/pdf memakai shared filtered summary:status allowed3,
-strict dates/end>=start,paid historical revenue only. All cards/list/API/PDF same scope;PDF preserves
-validated filter. Invalid filter422 JSON or clean report redirect. No unrelated chart/Excel feature.
-
-Limits:login5/min/normalized identity+IP dan15/min/IP;lookup30/min/IP;booking20 new/min/IP,
-60 verified replay/min/IP. Identical replay can use replay bucket even when new-action bucket full;
-changed payload cannot. Respect429 Retry-After. These are practical app limits,not distributed DDoS protection.
-
-## Database,migrations dan pengujian
-
-14 migrations:core users/cache/jobs/promotor/concert/order,description,tokens,categories,category FK,
-order codes;phase2 adds durable booking key/fingerprint/snapshot and category RESTRICT;phase3.5 adds
-activity_logs. Relationships:promoter has concerts,concert has categories/orders,order belongs category;
-no backfill fictional activities. Never rewrite applied migrations.
-
-Tests/TestCase calls DatabaseSafety **before** reset traits. Only SQLite :memory: or new random schema
-with verified marker/token/connection identity is allowed. tests/run-mysql.php creates new schema,passes
-credentials via child env,and removes only its own schema in finally. Requires CREATE/DROP DATABASE.
-Do not disable guard or reuse a valuable existing test database. Tests include safe fresh/seed and upgrade.
-
-```
+```sh
 php vendor/bin/phpunit --do-not-cache-result
 php tests/run-mysql.php
 npm --prefix react test
 npm --prefix react run build
-php artisan view:cache
-node tests/http-smoke.mjs
 php artisan route:list --json --path=api | node tests/validate-postman.mjs
+git diff --check
 ```
 
-Latest phase4 verification (14 December2026):SQLite131 passed/8 skipped,882 assertions;
-MariaDB139 passed/942 assertions;8 real worker concurrency tests;Node10 passed;100 application/test
-PHP files syntax valid. React build,Blade compilation,real HTTP dev/preview integration PASS.
-Postman33 requests/37 scripts statically validated against routes. Phase 5 manual results confirmed selected requests; independent review of all33 assertion results remains **PARTIAL**.
-Run Feature J subset:php vendor/bin/phpunit --do-not-cache-result --filter Activity.
+Hasil aktual final release Tahap 4, **17 Desember 2026**, setelah targeted security
+update dan perbaikan header tablet:
 
-## QA,release documents dan known limitations
+| Pengujian | Hasil |
+| --- | --- |
+| PHPUnit SQLite in-memory | 138 passed, 8 skipped, 904 assertions |
+| PHPUnit MariaDB disposable | 146 passed, 964 assertions; termasuk 8 concurrency cases |
+| React tests | 10 passed |
+| React production build | PASS, Vite 8.4.1 |
+| Validasi statis Postman terhadap route API | PASS, 33 request dan 37 script |
+| Newman: seluruh koleksi Postman | 33 request, 70 assertions lulus, 0 gagal/dilewati |
+| Browser acceptance Chromium | 61 pemeriksaan lulus: 23 React dan 38 Blade |
+| Pemeriksaan tambahan responsive detail/tracking | 28/28 lulus pada 14 lebar viewport, 360–1920 px |
+| Composer audit lockfile | 0 advisory, turun dari 54 pada 12 paket |
+| React npm audit | 0 vulnerabilities |
+| Clean installation dari lockfile baru | PASS, 117 paket Composer, migrate/seed dan build pada disposable |
 
-- docs/DEMO_GUIDE.md:safe disposable copy/database preparation and lecturer demonstration sequence.
-- docs/TECHNICAL_DEFENSE.md:architecture and30 source-grounded questions/answers.
-- docs/FINAL_QA_CHECKLIST.md:actual executed evidence vs NOT VERIFIED manual steps.
-- docs/postman/:collection/environment,fixture values only;never export runtime tokens/passwords/order codes.
-- docs/GITHUB_INTEGRATION_GUIDE.md:separate genuine clone,review branches/diff/conflicts/hygiene.
-- TIKETWAR_PHASE4_REPORT.md:historical automated evidence and traceability.
-- [TIKETWAR_PHASE5_REPORT.md](TIKETWAR_PHASE5_REPORT.md):manual QA closure, token cleanup and remaining checks.
+Tujuh kasus baru mencakup konversi UTC ke WIB tanpa perubahan data/timezone global,
+awal/akhir hari WIB, rentang kosong, serta gabungan tanggal, action, pencarian, sorting
+dan pagination. Delapan test SQLite dilewati karena membutuhkan MySQL/MariaDB dan
+semuanya lulus pada suite MariaDB. Database disposable telah dihapus runner.
 
-Phase 5 manual testing (user-reported; closure recorded 15 December 2026): React/Blade category prices
-and stocks match. Dewa 19 VIP Rp675.000, Reguler Rp450.000; two VIP tickets cost Rp1.350.000,
-VIP stock changed5 to3 and Reguler stayed109. React/API enforce maximum5. Public tracking,
-admin payment reflected as paid, category-specific cancellation stock restoration, and all5 mandatory
-Feature J events through Blade and REST API were verified. Records contain admin identity, timestamp,
-subject and description. Paid PDF export succeeded with revenue Rp8.400.000.
+Static Postman validation memeriksa route, body, placeholder, secret default dan kompilasi
+script; hasil HTTP/assertions di atas berasal dari Newman yang dijalankan terpisah.
+Acceptance mencakup retry/reload checkout, status pesanan, CRUD admin, filter WIB,
+pagination, dua sesi database, pencabutan sesi setelah ganti password dan unduh PDF.
+Viewport wajib 360, 390, 768, 1280, 1920 lulus; batas breakpoint tambahan juga diperiksa.
+Pengujian ini tidak mencakup seluruh browser, keyboard path atau kondisi jaringan.
+Visual PDF multipage diperiksa pada Tahap 3; Tahap 4 menguji ulang generation dan download.
 
-Postman negative scenarios returned expected401/403/404/409/422. Requests18/19/20 passed after missing
-environment variables were corrected; request29 passed with a valid read-only token returning403.
-This does not establish all33 assertion results were independently reviewed. React homepage and admin
-activity filters were visually inspected at440 x956; full responsive coverage and activity filter behavior
-remain partially verified. Synthetic90-order PDF generation previously produced4 pages; multi-page visual
-readability/header/clipping remains NOT VERIFIED. Other unconfirmed checklist scenarios remain open.
+Verifikasi memakai copy working tree terbaru dan database baru, bukan database development/demo.
+Port kosong saja tidak membuktikan isolasi: periksa marker instance, database efektif dan
+proxy API sebelum mutasi; hentikan bila salah satu identitas tidak cocok. Detail versi,
+severity, cakupan paket dan hasil regresi ada di [laporan Tahap 4](docs/FINAL_RELEASE_STAGE4.md).
 
-Closure verified the isolated demo target and revoked all3 remaining fixture administrator API tokens
-(0 remaining). Read-only development table hashes and `.env` matched before/after; source matches the
-prepared demo reference except the authorized documentation updates. Demo runtime/Blade uses UTC;
-Asia/Jakarta is7 hours ahead. Confirm intended display timezone and local-date filter boundaries before
-calling timezone QA complete; no timezone configuration was changed. React npm advisory check0 findings;Composer audit unreachable via local proxy;
-root npm audit unavailable without lockfile and root build not needed for active flows. Do not claim
-unqueried ecosystems have zero vulnerabilities. Oracle MySQL8,two-browser DB sessions and target access
-logs need environment-specific review. External poster/CDN availability also needs demo-time check.
+## Dokumentasi, kebersihan dan status release
 
-## Git,hosting dan dokumen historis
+- [Checklist QA](docs/FINAL_QA_CHECKLIST.md): bukti historis per skenario dan pemeriksaan manual tersisa.
+- [Final Release Tahap 4](docs/FINAL_RELEASE_STAGE4.md): hasil terbaru security update, responsive dan regression.
+- [Panduan demo](docs/DEMO_GUIDE.md): persiapan fixture disposable dan urutan demonstrasi.
+- [Pertahanan teknis](docs/TECHNICAL_DEFENSE.md): arsitektur dan bahan tanya jawab.
+- [Panduan integrasi Git](docs/GITHUB_INTEGRATION_GUIDE.md): referensi integrasi historis; remote master saat ini adalah `mAIkilim/TA-PAW`.
+- [Laporan Phase 5](TIKETWAR_PHASE5_REPORT.md): hasil manual historis yang disampaikan pengguna; uraian UTC di sana menggambarkan kondisi sebelum perbaikan Tahap 2.
 
-Do not publish .env,logs,DB dumps,backups,node_modules,vendor,dist/build,caches,HARs or exported secret
-Postman environments. react/package-lock.json.bak is retained but ignored for publication review.
-Member names/NPM above are user-supplied assessment data;review publication consent with group.
-Do not initialize a substitute repository or fabricate authorship;use genuine original clone and review.
+`.gitignore` melindungi `.env` dan variannya, dependency, build, log, dump database,
+backup, serta file akses demo. Yang dipublikasikan hanya contoh environment tanpa
+credential nyata. Jangan menambahkan secret, export Postman runtime, atau data pelanggan.
+Kode lookup ada pada URI API; konfigurasi access-log redaction perlu diperiksa pada
+lingkungan hosting. Dokumentasi historis tidak menjadi bukti pengujian ulang.
 
-Hosting:**belum tersedia,di luar scope saat ini**. [ISI ALAMAT SETELAH DEPLOY YANG DIOTORISASI].
-No deployment is claimed. Historical audit/phase2/phase3/phase3.5 reports remain unchanged and may describe
-past conditional status/bugs;current implementation status is A/I/G/J completed. Historical practical
-notes in docs/catatan-praktikum.md are not active destructive setup instructions.
+**Hosting belum tersedia dan belum dilakukan deployment.** Belum ada alamat hosting yang
+dikonfirmasi. Tahap ini menyiapkan source dan regression; final push dilakukan setelah
+verifikasi release dan otorisasi terpisah.

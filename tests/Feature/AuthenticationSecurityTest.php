@@ -88,6 +88,7 @@ class AuthenticationSecurityTest extends TestCase
 
     public function test_real_csrf_middleware_blocks_missing_and_accepts_matching_tokens(): void
     {
+        config(['sanctum.stateful' => ['localhost']]);
         $this->app->bind(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class, \Tests\Support\EnforcedCsrf::class);
         $this->app->bind(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class, \Tests\Support\EnforcedCsrf::class);
         $this->post('/login', [])->assertStatus(419);
