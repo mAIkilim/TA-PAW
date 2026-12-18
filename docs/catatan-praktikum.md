@@ -2,6 +2,11 @@
 
 # GD6_12776
 
+> Struktur `tiketwar/`, versi software, dan hasil pemeriksaan berikut merekam
+> kondisi praktikum awal. Pada repository saat ini, `artisan` berada di root dan
+> customer React berada di `react/`. Gunakan [README](../README.md) untuk instalasi
+> serta [laporan Tahap 4](FINAL_RELEASE_STAGE4.md) untuk hasil verifikasi terbaru.
+
 Repository praktikum Modul 6 Laravel Fundamental dengan studi kasus TiketWar.
 
 ## Struktur Repository

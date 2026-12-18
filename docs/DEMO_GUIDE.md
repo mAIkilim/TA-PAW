@@ -1,5 +1,11 @@
 # TiketWar - Panduan Demonstrasi Penilaian
 
+> Panduan ini disusun pada tahap persiapan demo. Keterangan tentang pengujian
+> yang belum dijalankan berlaku saat penulisan; hasil pengujian selanjutnya
+> tersedia di [laporan Tahap 4](FINAL_RELEASE_STAGE4.md). Instalasi umum mengikuti
+> [README](../README.md). [Video demonstrasi](https://youtu.be/7Qhl-6louF8)
+> tersedia sebagai referensi demonstrasi, terpisah dari laporan QA.
+
 Kelompok1: Dylan Arya Immanuel Suhadi (240712776),sementara A/I;Michael Lim (230712366),sementara G/J. Pembagian diberikan pengguna,bukan rekonstruksi Git. A/I/G/J sudah diimplementasikan. Hosting tidak termasuk demo fase ini.
 
 ## 1. Persiapan disposable yang dapat diulang

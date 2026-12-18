@@ -2,6 +2,11 @@
 
 Closure recorded: 15 December 2026. Features A, I, G and J remain implemented. This closure changes documentation only; application logic, UI, migrations and API contracts are unchanged.
 
+> Historical report: workspace, publication status and test limitations below
+> describe the closure on 15 December 2026. See the [README](README.md) for current
+> setup and repository status, and [Stage 4 verification](docs/FINAL_RELEASE_STAGE4.md)
+> for subsequent test results. Original evidence is retained below.
+
 ## Evidence and scope
 
 Manual results below were supplied by the user following Phase 5 testing in the isolated demo environment. They were not repeated in a browser by the agent. Browser version, screenshots and a complete Postman assertion export were not supplied for independent review. Historical automated results remain in README and the checklist; no regression suite was rerun during this documentation closure.

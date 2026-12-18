@@ -1,11 +1,28 @@
-﻿# TiketWar — Tugas Akhir Pemrograman Aplikasi Web
+# TiketWar
 
-TiketWar adalah aplikasi pemesanan tiket konser milik **Kelompok 1 (Kelompok Dylan)**,
-Universitas Atma Jaya Yogyakarta. Pelanggan melihat konser, memilih kategori tiket,
+TiketWar adalah aplikasi pemesanan tiket konser berbasis Laravel dan React.
+Pelanggan melihat konser, memilih kategori tiket,
 memesan tanpa login, dan melacak status pesanan. Administrator mengelola promotor,
 konser, kategori, pembayaran, pembatalan, laporan PDF, dan riwayat aktivitas.
 
+## Demonstrasi dan navigasi
+
+[Video demonstrasi TiketWar](https://youtu.be/7Qhl-6louF8)
+
+- [Teknologi dan struktur](#arsitektur-dan-kebutuhan-software)
+- [Instalasi lokal](#instalasi-lokal) dan [environment](#environment-dan-akun-admin)
+- [Menjalankan aplikasi](#menjalankan-aplikasi)
+- [Fitur dan kebijakan](#fitur-dan-aturan-pemesanan), [API](#rest-api-dan-postman), dan [testing](#pengujian-dan-bukti-aktual)
+- [Anggota](#anggota-dan-pembagian-fitur), [dokumentasi teknis](#dokumentasi-teknis-dan-laporan-qa), dan [atribusi](#atribusi-dan-status-lisensi)
+
+Fitur utama mencakup katalog dan pemesanan tanpa login, kategori harga/stok,
+pembatasan pembelian, pelacakan pesanan, pengelolaan konser dan promotor,
+konfirmasi pembayaran, pembatalan, laporan PDF, serta log aktivitas administrator.
+
 ## Riwayat sumber kode
+
+Project ini dikembangkan sebagai tugas akhir Pemrograman Aplikasi Web oleh
+**Kelompok 1 (Kelompok Dylan)**, Universitas Atma Jaya Yogyakarta.
 
 Project ini berasal dari repository kelompok
 [DylanAwikAwoka/TA_PAW_Kelompok1](https://github.com/DylanAwikAwoka/TA_PAW_Kelompok1).
@@ -60,7 +77,7 @@ aktif. Scaffolding root tetap dipertahankan. Perintah React memakai `--prefix re
 
 ## Instalasi lokal
 
-Siapkan database **baru dan kosong** pada MariaDB yang berjalan. Setiap anggota memakai
+Siapkan database **baru dan kosong** pada MariaDB yang berjalan. Setiap pengguna memakai
 database dan konfigurasi lokal sendiri; repository tidak membawa database atau akun admin.
 
 Clone repository yang digunakan untuk project ini ke folder lokal pilihan sendiri.
@@ -77,6 +94,12 @@ Salin `.env.example` ke `.env` hanya jika `.env` belum ada. Pada PowerShell:
 
 ```powershell
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Pada shell Linux/macOS:
+
+```sh
+test -f .env || cp .env.example .env
 ```
 
 Isi `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` dengan target
@@ -107,6 +130,8 @@ konser; pulihkan referensi berdasarkan backup terverifikasi, bukan menghapus pes
 
 | Variable | Penggunaan |
 | --- | --- |
+| `APP_ENV`, `APP_DEBUG`, `APP_KEY` | Lokal: `local`, `true`, dan key hasil `key:generate`; production: `production`, `false`, dan key privat yang stabil |
+| `DB_CONNECTION` | `mysql` untuk MySQL/MariaDB; pastikan database target baru dan kosong saat instalasi awal |
 | `APP_URL`, `DB_*` | URL backend dan koneksi database lokal |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Nama dan credential lokal untuk `AdminSeeder` |
 | `TIKETWAR_CUSTOMER_URL` | Link customer dari Blade; default `http://localhost:5173` |
@@ -152,7 +177,7 @@ Untuk memeriksa hasil build, jalankan `npm --prefix react run preview` (port 417
 Vite dev dan preview meneruskan `/api` ke backend; backend harus tetap berjalan.
 Preview lokal bukan konfigurasi hosting production.
 
-## Fitur dan kebijakan kelompok
+## Fitur dan aturan pemesanan
 
 Gunakan data sintetis pada instalasi pengujian disposable untuk skenario mutasi berikut.
 
@@ -280,6 +305,8 @@ severity, cakupan paket dan hasil regresi ada di [laporan Tahap 4](docs/FINAL_RE
 - [Laporan Phase 5](TIKETWAR_PHASE5_REPORT.md): hasil manual historis yang disampaikan pengguna; uraian UTC di sana menggambarkan kondisi sebelum perbaikan Tahap 2.
 - [Panduan container Railway](deploy/README.md): konfigurasi build, port, environment dan prosedur inisialisasi manual.
 - [Validasi konfigurasi deployment](deploy/VALIDATION.md): pemeriksaan yang sudah dilakukan dan pengujian container yang belum dijalankan.
+- [Catatan praktikum](docs/catatan-praktikum.md): arsip latihan awal; struktur folder, versi dan hasil pengujian di dalamnya bersifat historis.
+- [Review repository](docs/REPOSITORY_REVIEW.md): cakupan polish dokumentasi, pemeriksaan keamanan file dan perbandingan dengan `origin/main`.
 
 Laporan historis dipertahankan sebagai bukti tiap tahap. Pernyataan mengenai status
 commit, push, workspace dan pengujian di dalamnya menggambarkan kondisi saat laporan
@@ -293,11 +320,28 @@ credential nyata. Jangan menambahkan secret, export Postman runtime, atau data p
 Kode lookup ada pada URI API; konfigurasi access-log redaction perlu diperiksa pada
 lingkungan hosting. Dokumentasi historis tidak menjadi bukti pengujian ulang.
 
+## Atribusi dan status lisensi
+
+Riwayat sumber kode kelompok dan repository finalisasi tercantum pada
+[riwayat sumber kode](#riwayat-sumber-kode); tanggung jawab anggota tercantum pada
+[pembagian fitur](#anggota-dan-pembagian-fitur). Aplikasi menggunakan Laravel,
+Laravel Sanctum, React, React Router, Vite dan integrasi DomPDF. Dependency tetap
+mengikuti lisensi masing-masing; detail paket ada di `composer.lock` dan
+`react/package-lock.json`.
+
+Antarmuka juga menggunakan Bootstrap/icon CDN dan foto contoh dari Unsplash.
+Hak penggunaan aset pihak ketiga perlu diperiksa sesuai sumbernya sebelum redistribusi.
+Belum ada lisensi yang ditetapkan untuk keseluruhan kode project karena izin
+kepemilikan kode belum dikonfirmasi. Metadata `MIT` yang sudah ada di scaffolding
+`composer.json` tidak digunakan sebagai konfirmasi izin tersebut. Tidak ada file
+LICENSE baru yang ditambahkan pada tahap ini.
+
 ## Status hosting
 
 **Hosting belum tersedia dan belum dilakukan deployment.** Belum ada URL aplikasi
 publik yang dapat digunakan. Konfigurasi Docker untuk Railway telah disiapkan pada
-branch `deploy/railway` dari commit final `293ebe2`. Persiapan konfigurasi dan push
+branch `deploy/railway` dengan basis commit `293ebe2` dan disertakan
+dalam finalisasi `main`. Persiapan konfigurasi dan push
 repository tidak berarti aplikasi sudah di-deploy. Build image dan pengujian runtime
 container belum dilakukan karena Docker daemon lokal belum aktif pada saat validasi.
 Migration dan seeder Railway belum dijalankan.

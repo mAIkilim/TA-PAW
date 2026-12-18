@@ -1,5 +1,12 @@
 # TiketWar - Integrasi ke Repository Asli
 
+> **Arsip persiapan integrasi.** Pernyataan tentang workspace ZIP tanpa `.git`,
+> remote yang belum diperiksa, dan belum adanya commit/push berlaku saat dokumen
+> ini dibuat. Workspace saat ini sudah berupa repository Git. Gunakan
+> [README](../README.md) untuk instalasi dan status terkini serta
+> [laporan Tahap 4](FINAL_RELEASE_STAGE4.md) untuk hasil pengujian release.
+> Angka pengujian dan versi pada panduan historis ini tidak menggantikan laporan tersebut.
+
 Repository yang diberikan pengguna:https://github.com/DylanAwikAwoka/TA_PAW_Kelompok1.
 Workspace saat ini ZIP tanpa .git. **Tidak membuat repository pengganti,tidak commit/push/merge/force-push.** Panduan ini untuk pekerjaan review berikutnya;remote branches/commits/PR aktual belum diperiksa dan tidak direka. J sudah selesai,bukan deferred.
 
